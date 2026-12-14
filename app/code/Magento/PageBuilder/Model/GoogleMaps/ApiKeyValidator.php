@@ -7,9 +7,9 @@ declare(strict_types=1);
 
 namespace Magento\PageBuilder\Model\GoogleMaps;
 
-use Exception;
+use Laminas\Http\Request;
 use Magento\Framework\App\ObjectManager;
-use Magento\Framework\HTTP\ClientFactory;
+use Magento\Framework\HTTP\Adapter\CurlFactory;
 
 class ApiKeyValidator
 {
@@ -18,24 +18,27 @@ class ApiKeyValidator
     private const REQUEST_TIMEOUT = 10;
 
     /**
-     * HTTP client factory.
+     * cURL adapter factory.
      *
-     * @var ClientFactory
+     * @var CurlFactory
      */
-    private readonly ClientFactory $clientFactory;
+    private readonly CurlFactory $curlFactory;
 
     /**
-     * Initialize the HTTP client factory.
+     * Initialize the cURL adapter factory.
      *
-     * @param ClientFactory|null $clientFactory
+     * @param CurlFactory|null $curlFactory
      */
-    public function __construct(?ClientFactory $clientFactory = null)
+    public function __construct(?CurlFactory $curlFactory = null)
     {
-        $this->clientFactory = $clientFactory ?? ObjectManager::getInstance()->get(ClientFactory::class);
+        $this->curlFactory = $curlFactory ?? ObjectManager::getInstance()->get(CurlFactory::class);
     }
 
     /**
      * Send test request to Google Maps and return response
+     *
+     * The status comes from libcurl rather than the first status line, so informational responses
+     * such as 103 Early Hints and the CONNECT reply of an HTTPS proxy do not replace the final status.
      *
      * @param string $apiKey
      * @return array
@@ -43,23 +46,21 @@ class ApiKeyValidator
     public function validate(string $apiKey): array
     {
         $testUrl = sprintf(self::GOOGLE_MAPS_EMBED_URL, urlencode($apiKey));
-        $client = ($this->clientFactory ??= ObjectManager::getInstance()->get(ClientFactory::class))->create();
-        $client->setTimeout(self::REQUEST_TIMEOUT);
-        $client->setOption(CURLOPT_SUPPRESS_CONNECT_HEADERS, true);
-        try {
-            $client->get($testUrl);
-        } catch (Exception $exception) {
+        $curl = ($this->curlFactory ??= ObjectManager::getInstance()->get(CurlFactory::class))->create();
+        $curl->setOptions(['timeout' => self::REQUEST_TIMEOUT, 'header' => false]);
+        $curl->write(Request::METHOD_GET, $testUrl);
+        $responseBody = $curl->read();
+        if ($curl->getErrno()) {
             return [
-                'responseMessage' => $exception->getMessage(),
+                'responseMessage' => $curl->getError(),
                 'success' => false
             ];
         }
-        $responseCode = $client->getStatus();
-        $returnArray = [
-            'responseMessage' => $responseCode !== 200 ? $client->getBody() : '',
-            'success' => $responseCode === 200 ? true : false
-        ];
+        $responseCode = (int)$curl->getInfo(CURLINFO_HTTP_CODE);
 
-        return $returnArray;
+        return [
+            'responseMessage' => $responseCode !== 200 ? $responseBody : '',
+            'success' => $responseCode === 200
+        ];
     }
 }
