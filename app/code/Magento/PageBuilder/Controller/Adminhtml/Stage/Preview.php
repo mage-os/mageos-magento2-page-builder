@@ -8,8 +8,10 @@ declare(strict_types=1);
 
 namespace Magento\PageBuilder\Controller\Adminhtml\Stage;
 
+use Magento\Framework\App\ObjectManager;
 use Magento\Framework\Controller\ResultFactory;
 use Magento\Framework\App\Action\HttpPostActionInterface;
+use Magento\PageBuilder\Model\Catalog\CategoryListing\StoreResolver;
 
 /**
  * Preview controller to render blocks preview on Stage
@@ -29,19 +31,27 @@ class Preview extends \Magento\Backend\App\Action implements HttpPostActionInter
     private $preview;
 
     /**
+     * @var StoreResolver
+     */
+    private readonly StoreResolver $storeResolver;
+
+    /**
      * @param \Magento\Backend\App\Action\Context $context
      * @param \Magento\PageBuilder\Model\Stage\RendererPool $rendererPool
      * @param \Magento\PageBuilder\Model\Stage\Preview $preview
+     * @param StoreResolver|null $storeResolver
      */
     public function __construct(
         \Magento\Backend\App\Action\Context $context,
         \Magento\PageBuilder\Model\Stage\RendererPool $rendererPool,
-        \Magento\PageBuilder\Model\Stage\Preview $preview
+        \Magento\PageBuilder\Model\Stage\Preview $preview,
+        ?StoreResolver $storeResolver = null
     ) {
         parent::__construct($context);
 
         $this->rendererPool = $rendererPool;
         $this->preview = $preview;
+        $this->storeResolver = $storeResolver ?: ObjectManager::getInstance()->get(StoreResolver::class);
     }
 
     /**
@@ -63,7 +73,20 @@ class Preview extends \Magento\Backend\App\Action implements HttpPostActionInter
                 $result = ['data' => $renderer->render($params)];
 
                 return $this->resultFactory->create(ResultFactory::TYPE_JSON)->setData($result);
-            }
+            },
+            $this->getPreviewStoreId()
         );
+    }
+
+    /**
+     * Storefront store view the stage previews, from the admin store switcher value the stage posts
+     *
+     * @return int|null
+     */
+    private function getPreviewStoreId(): ?int
+    {
+        $storeId = $this->getRequest()->getParam('store_id');
+
+        return $storeId === null || $storeId === '' ? null : $this->storeResolver->resolve((int)$storeId);
     }
 }

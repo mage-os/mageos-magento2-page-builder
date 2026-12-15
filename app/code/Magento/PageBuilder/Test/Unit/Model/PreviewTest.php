@@ -81,4 +81,33 @@ class PreviewTest extends TestCase
             ->with($storeId);
         $this->model->startPreviewMode($callback);
     }
+
+    public function testSelectedStoreIsEmulatedAndEmulationStopsWhenRenderingFails(): void
+    {
+        $appState = $this->createMock(State::class);
+        $appState->expects($this->once())
+            ->method('emulateAreaCode')
+            ->with('frontend')
+            ->willReturnCallback(fn (string $area, callable $callback) => $area === 'frontend' ? $callback() : null);
+        $this->emulation->expects($this->once())->method('startEnvironmentEmulation')->with(3);
+        $this->emulation->expects($this->once())->method('stopEnvironmentEmulation')->willReturnSelf();
+        $this->storeManagerInterface->expects($this->never())->method('getDefaultStoreView');
+
+        $model = new Preview(
+            $this->emulation,
+            $appState,
+            $this->createStub(DesignInterface::class),
+            $this->createStub(ThemeProviderInterface::class),
+            $this->storeManagerInterface,
+            $this->createStub(ScopeConfigInterface::class)
+        );
+
+        $this->expectExceptionMessage('Rendering failed');
+        $model->startPreviewMode(
+            function () {
+                throw new \RuntimeException('Rendering failed');
+            },
+            3
+        );
+    }
 }

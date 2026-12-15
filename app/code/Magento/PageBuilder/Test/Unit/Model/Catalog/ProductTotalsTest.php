@@ -17,9 +17,12 @@ use Magento\Framework\DB\Adapter\AdapterInterface;
 use Magento\Framework\DB\Select;
 use Magento\Framework\EntityManager\EntityMetadataInterface;
 use Magento\Framework\EntityManager\MetadataPool;
+use Magento\PageBuilder\Model\Catalog\CategoryListing\CollectionBuilder;
+use Magento\PageBuilder\Model\Catalog\CategoryListing\StoreResolver;
 use Magento\PageBuilder\Model\Catalog\ProductTotals;
 use Magento\Rule\Model\Condition\Combine;
 use Magento\Rule\Model\Condition\Sql\Builder;
+use Magento\Store\Model\App\Emulation;
 use Magento\Widget\Helper\Conditions;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
@@ -88,15 +91,10 @@ class ProductTotalsTest extends TestCase
         $this->resource = $this->createMock(ResourceConnection::class);
         $this->categoryConditionProcessorMock = $this->createMock(CategoryConditionProcessor::class);
 
-        $this->productTotals = new ProductTotals(
-            $this->productCollectionFactory,
-            $this->sqlBuilder,
-            $this->rule,
-            $this->conditionsHelper,
-            $this->categoryRepository,
-            $this->metadataPool,
-            $this->resource,
-            $this->categoryConditionProcessorMock
+        $this->productTotals = $this->createProductTotals(
+            $this->createStub(CollectionBuilder::class),
+            $this->createStub(Emulation::class),
+            $this->createStub(StoreResolver::class)
         );
 
         parent::setUp();
@@ -143,5 +141,84 @@ class ProductTotalsTest extends TestCase
         $this->rule->expects($this->exactly(3))->method('getConditions')->willReturn($combine);
 
         $this->productTotals->getProductTotals('{conditions}');
+    }
+
+    public function testCategoryListingTotalsAreCountedInTheResolvedStorefront(): void
+    {
+        $calls = [];
+        $collection = $this->createStub(Collection::class);
+        $collection->method('getSize')->willReturn(7);
+
+        $storeResolver = $this->createMock(StoreResolver::class);
+        $storeResolver->expects($this->once())->method('resolve')->with(3)->willReturn(3);
+
+        $collectionBuilder = $this->createMock(CollectionBuilder::class);
+        $collectionBuilder->expects($this->once())
+            ->method('build')
+            ->with(42)
+            ->willReturnCallback(function () use (&$calls, $collection) {
+                $calls[] = 'build';
+                return $collection;
+            });
+
+        $emulation = $this->createMock(Emulation::class);
+        $emulation->expects($this->once())
+            ->method('startEnvironmentEmulation')
+            ->with(3, 'frontend', true)
+            ->willReturnCallback(function () use (&$calls) {
+                $calls[] = 'start';
+            });
+        $emulation->expects($this->once())
+            ->method('stopEnvironmentEmulation')
+            ->willReturnCallback(function () use (&$calls, $emulation) {
+                $calls[] = 'stop';
+                return $emulation;
+            });
+
+        $productTotals = $this->createProductTotals($collectionBuilder, $emulation, $storeResolver);
+
+        $this->assertSame(
+            ['total' => 7, 'disabled' => 0, 'notVisible' => 0],
+            $productTotals->getCategoryListingTotals(42, 3)
+        );
+        $this->assertSame(['start', 'build', 'stop'], $calls);
+    }
+
+    public function testEmulationIsStoppedWhenCountingFails(): void
+    {
+        $storeResolver = $this->createStub(StoreResolver::class);
+        $storeResolver->method('resolve')->willReturn(1);
+
+        $collectionBuilder = $this->createStub(CollectionBuilder::class);
+        $collectionBuilder->method('build')->willThrowException(new \RuntimeException('Search failed'));
+
+        $emulation = $this->createMock(Emulation::class);
+        $emulation->expects($this->once())->method('startEnvironmentEmulation')->with(1, 'frontend', true);
+        $emulation->expects($this->once())->method('stopEnvironmentEmulation')->willReturnSelf();
+
+        $productTotals = $this->createProductTotals($collectionBuilder, $emulation, $storeResolver);
+
+        $this->expectExceptionMessage('Search failed');
+        $productTotals->getCategoryListingTotals(42);
+    }
+
+    private function createProductTotals(
+        CollectionBuilder $collectionBuilder,
+        Emulation $emulation,
+        StoreResolver $storeResolver
+    ): ProductTotals {
+        return new ProductTotals(
+            $this->productCollectionFactory,
+            $this->sqlBuilder,
+            $this->rule,
+            $this->conditionsHelper,
+            $this->categoryRepository,
+            $this->metadataPool,
+            $this->resource,
+            $this->categoryConditionProcessorMock,
+            $collectionBuilder,
+            $emulation,
+            $storeResolver
+        );
     }
 }
