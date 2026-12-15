@@ -12,7 +12,7 @@ use Magento\Framework\Exception\CouldNotDeleteException;
 use Magento\Framework\Exception\LocalizedException;
 use Magento\Framework\Filesystem;
 use Magento\Framework\Filesystem\Directory\WriteInterface;
-use Magento\Framework\Image\Adapter\AdapterInterface;
+use Magento\Framework\Image;
 use Magento\Framework\Image\Factory;
 use Magento\PageBuilder\Api\Data\TemplateSearchResultsInterfaceFactory;
 use Magento\PageBuilder\Model\ResourceModel\Template as ResourceTemplate;
@@ -110,6 +110,8 @@ class TemplateRepositoryTest extends TestCase
     public function testDelete()
     {
         $templateId = 1;
+        $previewImage = 'preview_image.jpg';
+        $thumbnailImage = 'preview_image-thumb.jpg';
         $templateMock = $this->createPartialMockWithReflection(
             Template::class,
             ['getTemplateId', 'getPreviewImage', 'getPreviewThumbnailImage']
@@ -119,10 +121,10 @@ class TemplateRepositoryTest extends TestCase
             ->willReturn($templateId);
         $templateMock->expects($this->once())
             ->method('getPreviewImage')
-            ->willReturn('preview_image.jpg');
+            ->willReturn($previewImage);
         $templateMock->expects($this->once())
             ->method('getPreviewThumbnailImage')
-            ->willReturn('preview_thumb_image.jpg');
+            ->willReturn($thumbnailImage);
 
         $this->templateFactoryMock->method('create')->willReturn($templateMock);
         $this->resourceMock->expects($this->once())->method('load')->with($templateMock, $templateId);
@@ -130,19 +132,21 @@ class TemplateRepositoryTest extends TestCase
 
         $mediaDirMock = $this->createMock(WriteInterface::class);
         $this->filesystemMock->method('getDirectoryWrite')->willReturn($mediaDirMock);
+        $mediaDirMock->method('getAbsolutePath')->willReturn('/media/');
         $mediaDirMock->method('isExist')->willReturn(true);
-        $mediaDirMock->method('delete')->willReturn(true);
+        $mediaDirMock->expects($this->exactly(2))->method('delete')->willReturn(true);
+
+        $validatedPaths = [];
         $this->imageFactoryMock->expects($this->exactly(2))
             ->method('create')
-            ->willReturnCallback(
-                function ($path) {
-                    $this->assertEquals('preview_image.jpg', $path);
-                    return $this->createMock(AdapterInterface::class);
-                }
-            );
+            ->willReturnCallback(function (string $path) use (&$validatedPaths): Image {
+                $validatedPaths[] = $path;
+                return $this->createStub(Image::class);
+            });
         $this->mediaStorageMock->expects($this->exactly(2))->method('deleteFile');
 
         $this->assertTrue($this->templateRepository->delete($templateMock));
+        $this->assertEqualsCanonicalizing(['/media/' . $previewImage, '/media/' . $thumbnailImage], $validatedPaths);
     }
 
     /**
