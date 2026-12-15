@@ -20,6 +20,7 @@ use Magento\PageBuilder\Model\State as PageBuilderState;
 use Magento\Ui\Component\Wysiwyg\ConfigInterface;
 use Magento\Ui\Model\Validation\WysiwygValidationConfigResolver;
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -28,44 +29,44 @@ use PHPUnit\Framework\TestCase;
 class WysiwygTest extends TestCase
 {
     /**
-     * @var ContextInterface|MockObject
+     * @var ContextInterface&Stub
      */
-    private ContextInterface|MockObject $context;
+    private ContextInterface $context;
 
     /**
-     * @var FormFactory|MockObject
+     * @var FormFactory&Stub
      */
-    private FormFactory|MockObject $formFactory;
+    private FormFactory $formFactory;
 
     /**
-     * @var ConfigInterface|MockObject
+     * @var ConfigInterface&Stub
      */
-    private ConfigInterface|MockObject $wysiwygConfig;
+    private ConfigInterface $wysiwygConfig;
 
     /**
-     * @var CategoryAttributeRepositoryInterface|MockObject
+     * @var CategoryAttributeRepositoryInterface&Stub
      */
-    private CategoryAttributeRepositoryInterface|MockObject $attrRepository;
+    private CategoryAttributeRepositoryInterface $attrRepository;
 
     /**
-     * @var PageBuilderState|MockObject
+     * @var PageBuilderState&Stub
      */
-    private PageBuilderState|MockObject $pageBuilderState;
+    private PageBuilderState $pageBuilderState;
 
     /**
-     * @var StageConfig|MockObject
+     * @var StageConfig&Stub
      */
-    private StageConfig|MockObject $stageConfig;
+    private StageConfig $stageConfig;
 
     /**
-     * @var AuthorizationInterface|MockObject
+     * @var AuthorizationInterface&Stub
      */
-    private AuthorizationInterface|MockObject $authorization;
+    private AuthorizationInterface $authorization;
 
     /**
-     * @var Repository|MockObject
+     * @var Repository&Stub
      */
-    private Repository|MockObject $assetRepo;
+    private Repository $assetRepo;
 
     /**
      * @var WysiwygValidationConfigResolver|MockObject
@@ -79,26 +80,26 @@ class WysiwygTest extends TestCase
     {
         parent::setUp();
 
-        $editor = $this->createMock(Editor::class);
+        $editor = $this->createStub(Editor::class);
         $editor->method('getElementHtml')->willReturn('');
 
-        $form = $this->createMock(Form::class);
+        $form = $this->createStub(Form::class);
         $form->method('addField')->willReturn($editor);
 
-        $this->context = $this->createMock(ContextInterface::class);
+        $this->context = $this->createStub(ContextInterface::class);
         $this->context->method('getNamespace')->willReturn('test_ns');
 
-        $this->formFactory = $this->createMock(FormFactory::class);
+        $this->formFactory = $this->createStub(FormFactory::class);
         $this->formFactory->method('create')->willReturn($form);
 
-        $this->wysiwygConfig = $this->createMock(ConfigInterface::class);
+        $this->wysiwygConfig = $this->createStub(ConfigInterface::class);
         $this->wysiwygConfig->method('getConfig')->willReturn(null);
 
-        $this->attrRepository = $this->createMock(CategoryAttributeRepositoryInterface::class);
-        $this->pageBuilderState = $this->createMock(PageBuilderState::class);
-        $this->stageConfig = $this->createMock(StageConfig::class);
-        $this->authorization = $this->createMock(AuthorizationInterface::class);
-        $this->assetRepo = $this->createMock(Repository::class);
+        $this->attrRepository = $this->createStub(CategoryAttributeRepositoryInterface::class);
+        $this->pageBuilderState = $this->createStub(PageBuilderState::class);
+        $this->stageConfig = $this->createStub(StageConfig::class);
+        $this->authorization = $this->createStub(AuthorizationInterface::class);
+        $this->assetRepo = $this->createStub(Repository::class);
         $this->validationConfigResolver = $this->createMock(WysiwygValidationConfigResolver::class);
     }
 

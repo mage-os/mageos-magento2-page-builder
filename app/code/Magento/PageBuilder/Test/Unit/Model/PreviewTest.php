@@ -49,11 +49,11 @@ class PreviewTest extends TestCase
         $this->emulation = $this->createMock(Emulation::class);
         $this->model = new Preview(
             $this->emulation,
-            $this->createMock(State::class),
-            $this->createMock(DesignInterface::class),
-            $this->createMock(ThemeProviderInterface::class),
+            $this->createStub(State::class),
+            $this->createStub(DesignInterface::class),
+            $this->createStub(ThemeProviderInterface::class),
             $this->storeManagerInterface,
-            $this->createMock(ScopeConfigInterface::class)
+            $this->createStub(ScopeConfigInterface::class)
         );
     }
 
@@ -68,7 +68,7 @@ class PreviewTest extends TestCase
         $callback = function () {
         };
         $storeId = 2;
-        $store = $this->createMock(Store::class);
+        $store = $this->createStub(Store::class);
         $store->method('getId')
             ->willReturn($storeId);
         $this->storeManagerInterface->method('getDefaultStoreView')

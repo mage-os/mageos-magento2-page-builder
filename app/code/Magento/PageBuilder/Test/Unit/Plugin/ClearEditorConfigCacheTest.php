@@ -26,11 +26,6 @@ class ClearEditorConfigCacheTest extends TestCase
     private $cacheCleaner;
 
     /**
-     * @var Auth|MockObject
-     */
-    private $auth;
-
-    /**
      * @var ClearEditorConfigCache
      */
     private $model;
@@ -48,7 +43,6 @@ class ClearEditorConfigCacheTest extends TestCase
         parent::setUp();
         $this->cacheCleaner = $this->createMock(EditorConfigCacheCleaner::class);
         $this->backendUrl = $this->createMock(UrlInterface::class);
-        $this->auth = $this->createMock(Auth::class);
         $this->model = new ClearEditorConfigCache(
             $this->backendUrl,
             $this->cacheCleaner
@@ -68,7 +62,7 @@ class ClearEditorConfigCacheTest extends TestCase
             ->willReturn($isUseSecretKey);
         $this->cacheCleaner->expects($isUseSecretKey ? $this->once() : $this->never())
             ->method('execute');
-        $this->model->afterLogin($this->auth);
+        $this->model->afterLogin($this->createStub(Auth::class));
     }
 
     /**

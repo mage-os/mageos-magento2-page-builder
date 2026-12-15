@@ -11,23 +11,12 @@ use Magento\Framework\Math\Random;
 use Magento\Framework\Serialize\Serializer\Json;
 use Magento\Framework\View\ConfigInterface;
 use Magento\PageBuilder\Model\Filter\Template;
-use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Psr\Log\LoggerInterface;
 
 class TemplateTest extends TestCase
 {
-    /**
-     * @var MockObject|LoggerInterface
-     */
-    private $logger;
-
-    /**
-     * @var ConfigInterface|MockObject
-     */
-    private $viewConfig;
-
     /**
      * @var Template
      */
@@ -39,11 +28,9 @@ class TemplateTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->logger = $this->createMock(LoggerInterface::class);
-        $this->viewConfig = $this->createMock(ConfigInterface::class);
         $this->model = new Template(
-            $this->logger,
-            $this->viewConfig,
+            $this->createStub(LoggerInterface::class),
+            $this->createStub(ConfigInterface::class),
             new Random(),
             new Json()
         );

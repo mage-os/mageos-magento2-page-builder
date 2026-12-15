@@ -22,6 +22,7 @@ use Magento\Rule\Model\Condition\Combine;
 use Magento\Rule\Model\Condition\Sql\Builder;
 use Magento\Widget\Helper\Conditions;
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -30,14 +31,9 @@ use PHPUnit\Framework\TestCase;
 class ProductTotalsTest extends TestCase
 {
     /**
-     * @var CollectionFactory|MockObject
+     * @var CollectionFactory&Stub
      */
     private CollectionFactory $productCollectionFactory;
-
-    /**
-     * @var Builder|MockObject
-     */
-    private Builder $sqlBuilder;
 
     /**
      * @var Rule|MockObject
@@ -50,11 +46,6 @@ class ProductTotalsTest extends TestCase
     private Conditions $conditionsHelper;
 
     /**
-     * @var CategoryRepositoryInterface|MockObject
-     */
-    private CategoryRepositoryInterface $categoryRepository;
-
-    /**
      * @var MetadataPool|MockObject
      */
     private MetadataPool $metadataPool;
@@ -63,11 +54,6 @@ class ProductTotalsTest extends TestCase
      * @var ResourceConnection|MockObject
      */
     private ResourceConnection $resource;
-
-    /**
-     * @var CategoryConditionProcessor|MockObject
-     */
-    private $categoryConditionProcessorMock;
 
     /**
      * @var ProductTotals|MockObject
@@ -79,24 +65,21 @@ class ProductTotalsTest extends TestCase
      */
     protected function setUp(): void
     {
-        $this->productCollectionFactory = $this->createMock(CollectionFactory::class);
-        $this->sqlBuilder = $this->createMock(Builder::class);
+        $this->productCollectionFactory = $this->createStub(CollectionFactory::class);
         $this->rule = $this->createMock(Rule::class);
         $this->conditionsHelper = $this->createMock(Conditions::class);
-        $this->categoryRepository = $this->createMock(CategoryRepositoryInterface::class);
         $this->metadataPool = $this->createMock(MetadataPool::class);
         $this->resource = $this->createMock(ResourceConnection::class);
-        $this->categoryConditionProcessorMock = $this->createMock(CategoryConditionProcessor::class);
 
         $this->productTotals = new ProductTotals(
             $this->productCollectionFactory,
-            $this->sqlBuilder,
+            $this->createStub(Builder::class),
             $this->rule,
             $this->conditionsHelper,
-            $this->categoryRepository,
+            $this->createStub(CategoryRepositoryInterface::class),
             $this->metadataPool,
             $this->resource,
-            $this->categoryConditionProcessorMock
+            $this->createStub(CategoryConditionProcessor::class)
         );
 
         parent::setUp();
@@ -111,16 +94,13 @@ class ProductTotalsTest extends TestCase
     {
         $collection = $this->createMock(Collection::class);
         $collection->expects($this->exactly(3))->method('distinct');
-        $collection->expects($this->any())->method('addAttributeToFilter');
         $collection->expects($this->exactly(3))->method('getAllIds');
-        $collection->expects($this->any())->method('getSize')->willReturn(1);
-        $select = $this->createMock(Select::class);
-        $select->expects($this->any())->method('joinLeft')->willReturn($select);
+        $collection->method('getSize')->willReturn(1);
+        $select = $this->createStub(Select::class);
+        $select->method('joinLeft')->willReturnSelf();
 
         $collection->expects($this->exactly(3))->method('getSelect')->willReturn($select);
-        $this->productCollectionFactory->expects($this->any())
-            ->method('create')
-            ->willReturn($collection);
+        $this->productCollectionFactory->method('create')->willReturn($collection);
 
         $entityMeta = $this->createMock(EntityMetadataInterface::class);
         $entityMeta->expects($this->exactly(3))->method('getLinkField')->willReturn('row_id');
@@ -129,9 +109,9 @@ class ProductTotalsTest extends TestCase
             ->with(\Magento\Catalog\Api\Data\ProductInterface::class)
             ->willReturn($entityMeta);
 
-        $parentSelect = $this->createMock(Select::class);
-        $parentSelect->expects($this->any())->method('from')->willReturn($parentSelect);
-        $parentSelect->expects($this->any())->method('joinInner')->willReturn($parentSelect);
+        $parentSelect = $this->createStub(Select::class);
+        $parentSelect->method('from')->willReturnSelf();
+        $parentSelect->method('joinInner')->willReturnSelf();
         $db = $this->createMock(AdapterInterface::class);
         $db->expects($this->exactly(3))->method('select')->willReturn($parentSelect);
         $db->expects($this->exactly(3))->method('fetchCol')->willReturn([1]);
@@ -139,7 +119,7 @@ class ProductTotalsTest extends TestCase
 
         $this->conditionsHelper->expects($this->exactly(3))->method('decode')->willReturn([]);
         $this->rule->expects($this->exactly(3))->method('loadPost');
-        $combine = $this->createMock(Combine::class);
+        $combine = $this->createStub(Combine::class);
         $this->rule->expects($this->exactly(3))->method('getConditions')->willReturn($combine);
 
         $this->productTotals->getProductTotals('{conditions}');

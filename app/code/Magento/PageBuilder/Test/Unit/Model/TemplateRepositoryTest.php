@@ -23,6 +23,7 @@ use Magento\PageBuilder\Model\TemplateRepository;
 use Magento\MediaStorage\Helper\File\Storage\Database;
 use PHPUnit\Framework\MockObject\Exception;
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Magento\Framework\TestFramework\Unit\Helper\MockCreationTrait;
 
@@ -38,27 +39,12 @@ class TemplateRepositoryTest extends TestCase
     private $resourceMock;
 
     /**
-     * @var TemplateFactory|MockObject
+     * @var TemplateFactory&Stub
      */
-    private $templateFactoryMock;
+    private $templateFactory;
 
     /**
-     * @var CollectionFactory|MockObject
-     */
-    private $templateCollectionFactoryMock;
-
-    /**
-     * @var TemplateSearchResultsInterfaceFactory|MockObject
-     */
-    private $searchResultsFactoryMock;
-
-    /**
-     * @var CollectionProcessorInterface|MockObject
-     */
-    private $collectionProcessorMock;
-
-    /**
-     * @var Filesystem|MockObject
+     * @var Filesystem&Stub
      */
     private $filesystemMock;
 
@@ -80,20 +66,17 @@ class TemplateRepositoryTest extends TestCase
     protected function setUp(): void
     {
         $this->resourceMock = $this->createMock(ResourceTemplate::class);
-        $this->templateFactoryMock = $this->createMock(TemplateFactory::class);
-        $this->templateCollectionFactoryMock = $this->createMock(CollectionFactory::class);
-        $this->searchResultsFactoryMock = $this->createMock(TemplateSearchResultsInterfaceFactory::class);
-        $this->collectionProcessorMock = $this->createMock(CollectionProcessorInterface::class);
-        $this->filesystemMock = $this->createMock(Filesystem::class);
+        $this->templateFactory = $this->createStub(TemplateFactory::class);
+        $this->filesystemMock = $this->createStub(Filesystem::class);
         $this->mediaStorageMock = $this->createMock(Database::class);
         $this->imageFactoryMock = $this->createMock(Factory::class);
 
         $this->templateRepository = new TemplateRepository(
             $this->resourceMock,
-            $this->templateFactoryMock,
-            $this->templateCollectionFactoryMock,
-            $this->searchResultsFactoryMock,
-            $this->collectionProcessorMock,
+            $this->templateFactory,
+            $this->createStub(CollectionFactory::class),
+            $this->createStub(TemplateSearchResultsInterfaceFactory::class),
+            $this->createStub(CollectionProcessorInterface::class),
             $this->filesystemMock,
             $this->mediaStorageMock,
             $this->imageFactoryMock
@@ -124,7 +107,7 @@ class TemplateRepositoryTest extends TestCase
             ->method('getPreviewThumbnailImage')
             ->willReturn('preview_thumb_image.jpg');
 
-        $this->templateFactoryMock->method('create')->willReturn($templateMock);
+        $this->templateFactory->method('create')->willReturn($templateMock);
         $this->resourceMock->expects($this->once())->method('load')->with($templateMock, $templateId);
         $this->resourceMock->expects($this->once())->method('delete')->with($templateMock);
 
@@ -163,8 +146,11 @@ class TemplateRepositoryTest extends TestCase
             ->method('getTemplateId')
             ->willReturn(1);
 
-        $this->templateFactoryMock->method('create')->willReturn($templateMock);
-        $this->resourceMock->method('load')->willThrowException(new \Exception('Error'));
+        $this->templateFactory->method('create')->willReturn($templateMock);
+        $this->resourceMock->expects($this->once())->method('load')->willThrowException(new \Exception('Error'));
+        $this->resourceMock->expects($this->never())->method('delete');
+        $this->imageFactoryMock->expects($this->never())->method('create');
+        $this->mediaStorageMock->expects($this->never())->method('deleteFile');
 
         $this->templateRepository->delete($templateMock);
     }

@@ -63,12 +63,10 @@ class RandomKeyTest extends TestCase
             $keyName,
             $keyLength
         );
-        $this->random->method('getRandomString')
-            ->willReturnCallback(
-                function ($length) {
-                    return str_repeat('x', $length);
-                }
-            );
+        $this->random->expects($value === null ? $this->once() : $this->never())
+            ->method('getRandomString')
+            ->with($keyLength)
+            ->willReturn($expected);
         $this->session->expects($this->once())
             ->method('getData')
             ->with($keyName)

@@ -8,17 +8,11 @@ declare(strict_types=1);
 namespace Magento\PageBuilder\Test\Unit\Model\Stage;
 
 use Magento\PageBuilder\Model\Stage\HtmlFilter;
-use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 class HtmlFilterTest extends TestCase
 {
-    /**
-     * @var LoggerInterface|MockObject
-     */
-    private $loggerMock;
-
     /**
      * @var HtmlFilter
      */
@@ -26,8 +20,7 @@ class HtmlFilterTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->loggerMock = $this->createMock(LoggerInterface::class);
-        $this->htmlFilter = new HtmlFilter($this->loggerMock);
+        $this->htmlFilter = new HtmlFilter($this->createStub(LoggerInterface::class));
     }
 
     public function testFilterHtml()
