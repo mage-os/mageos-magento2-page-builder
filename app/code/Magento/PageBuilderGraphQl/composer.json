@@ -1,0 +1,25 @@
+{
+    "name": "magento/module-page-builder-graph-ql",
+    "description": "Page Builder GraphQL integration",
+    "require": {
+        "magento/framework": "*",
+        "php": "~8.3.0||~8.4.0||~8.5.0"
+    },
+    "suggest": {
+        "magento/module-page-builder": "*",
+        "magento/module-catalog-widget": "*",
+        "magento/module-graph-ql": "*"
+    },
+    "type": "magento2-module",
+    "license": [
+        "proprietary"
+    ],
+    "autoload": {
+        "files": [
+            "registration.php"
+        ],
+        "psr-4": {
+            "Magento\\PageBuilderGraphQl\\": ""
+        }
+    }
+}
