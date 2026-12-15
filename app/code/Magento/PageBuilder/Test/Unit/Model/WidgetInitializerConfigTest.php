@@ -7,10 +7,10 @@ declare(strict_types=1);
 
 namespace Magento\PageBuilder\Test\Unit\Model;
 
+use Magento\Framework\View\ConfigInterface;
 use Magento\PageBuilder\Model\WidgetInitializerConfig;
 use PHPUnit\Framework\TestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
-use Magento\Framework\TestFramework\Unit\Helper\ObjectManager;
 
 /**
  * Test for WidgetInitializerConfig
@@ -26,12 +26,7 @@ class WidgetInitializerConfigTest extends TestCase
     #[DataProvider('configProvider')]
     public function testGetConfig(array $config, array $expectedConfig): void
     {
-        $objectManagerHelper = new ObjectManager($this);
-        $objectManagerHelper->prepareObjectManager();
-        
-        $model = new WidgetInitializerConfig(
-            $config
-        );
+        $model = new WidgetInitializerConfig($config, $this->createStub(ConfigInterface::class));
 
         $actualConfig = $model->getConfig();
         $this->assertEquals($expectedConfig, $actualConfig);

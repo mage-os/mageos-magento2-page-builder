@@ -19,11 +19,6 @@ use PHPUnit\Framework\TestCase;
 class TemplatePluginTest extends TestCase
 {
     /**
-     * @var FrameworkTemplateFilter|MockObject
-     */
-    private $frameworkTemplateFilter;
-
-    /**
      * @var TemplateFilter|MockObject
      */
     private $templateFilter;
@@ -39,18 +34,18 @@ class TemplatePluginTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->frameworkTemplateFilter = $this->createMock(FrameworkTemplateFilter::class);
         $this->templateFilter = $this->createMock(TemplateFilter::class);
         $this->templatePlugin = new TemplatePlugin($this->templateFilter);
     }
 
     public function testAfterFilter(): void
     {
+        $subject = $this->createStub(FrameworkTemplateFilter::class);
         $result = null;
         $this->templateFilter->expects($this->once())
             ->method('filter')
             ->with('')
             ->willReturn('');
-        $this->assertSame('', $this->templatePlugin->afterFilter($this->frameworkTemplateFilter, $result));
+        $this->assertSame('', $this->templatePlugin->afterFilter($subject, $result));
     }
 }

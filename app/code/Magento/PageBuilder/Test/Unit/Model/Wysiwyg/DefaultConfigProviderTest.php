@@ -10,32 +10,17 @@ namespace Magento\PageBuilder\Test\Unit\Model\Wysiwyg;
 use Magento\PageBuilder\Model\Wysiwyg\DefaultConfigProvider;
 use Magento\Framework\DataObject;
 use Magento\Framework\View\Asset\Repository;
-use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
 class DefaultConfigProviderTest extends TestCase
 {
-    /**
-     * @var Repository|MockObject
-     */
-    private Repository $assetRepo;
-
-    /**
-     * @inheritDoc
-     */
-    protected function setUp(): void
-    {
-        $this->assetRepo = $this->createMock(Repository::class);
-        parent::setUp();
-    }
-
     /**
      * @return void
      */
     public function testGetConfig(): void
     {
         $config = new DataObject();
-        $configProvider = new DefaultConfigProvider($this->assetRepo, []);
+        $configProvider = new DefaultConfigProvider($this->createStub(Repository::class), []);
         $result = $configProvider->getConfig($config);
         $this->assertStringContainsString('fontfamily fontsizeinput', $result->getTinymce()['toolbar']);
     }
